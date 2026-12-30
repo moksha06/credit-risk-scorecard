@@ -1,0 +1,6 @@
+data/raw/
+data/uci.zip
+data/credit_default.csv
+__pycache__/
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Credit scorecard: probability of default, built and validated like a bank would</title>
+<style>
+:root{--bg:#f4f5f2;--paper:#ffffff;--ink:#1f2a2e;--sub:#5d6a6e;--mute:#8c9799;--line:#dfe3df;--soft:#eef0ec;--good:#1f7a5a;--bad:#b4434a;--acc:#1f7a5a;--warn:#9a6a00}
+@media (prefers-color-scheme:dark){:root{--bg:#141a1b;--paper:#1c2426;--ink:#e6ecea;--sub:#a5b2b2;--mute:#7d8a8a;--line:#2d3739;--soft:#232d2f;--good:#5cc49a;--bad:#ec8a8f;--acc:#5cc49a;--warn:#e6b84a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+main{max-width:1020px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;gap:12px;align-items:center}h1{margin:0;font-size:24px;font-weight:650}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.dek{color:var(--sub);margin:6px 0 16px;max-width:760px}
+.story{border:1px dashed var(--line);border-radius:12px;padding:12px 16px;color:var(--sub);margin-bottom:18px;background:var(--paper)}.story b{color:var(--ink)}
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px}
+.apply{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+.feat{margin-bottom:14px}.feat .fl{font-size:13px;color:var(--sub);margin-bottom:6px;display:flex;justify-content:space-between}
+.seg{display:flex;flex-wrap:wrap;gap:5px}.seg button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.receipt{background:var(--soft);border-radius:10px;padding:14px 16px}
+.receipt .r{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px dotted var(--line)}.receipt .r span{color:var(--sub)}
+.receipt .tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;font-weight:650}.receipt .tot b{font-size:30px}
+.dec{margin-top:12px;border-radius:10px;padding:10px 12px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.dec.ok{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}.dec.no{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+h2{font-size:18px;margin:30px 0 6px;font-weight:650}.p{color:var(--sub);margin:0 0 12px;max-width:780px}
+.lbl{font-size:13px;color:var(--sub);display:flex;justify-content:space-between;margin-bottom:4px}.lbl b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{background:var(--soft);border-radius:10px;padding:10px 12px}.tile span{font-size:12px;color:var(--sub);display:block}.tile b{font-size:21px;font-weight:650}.tile small{display:block;font-size:11.5px;color:var(--mute)}
+.chart{position:relative;height:240px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--sub);font-weight:500}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--sub);margin-bottom:6px}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.foot{font-size:12px;color:var(--mute);margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:820px){.apply,.two{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body><main>
+<header>
+<svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect x="1" y="1" width="36" height="36" rx="10" fill="none" stroke="currentColor" stroke-opacity=".35"/><path d="M8 25a11 11 0 0 1 22 0" fill="none" stroke="var(--bad)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="11 40"/><path d="M8 25a11 11 0 0 1 22 0" fill="none" stroke="var(--warn)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 12 10 40"/><path d="M8 25a11 11 0 0 1 22 0" fill="none" stroke="var(--good)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 23 12 40"/><path d="M19 25 L26 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="25" r="2.2" fill="currentColor"/><path d="M11 30h16" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/></svg>
+<h1>Credit scorecard</h1><span class="tag">PD model · validated</span>
+</header>
+<p class="dek">A probability-of-default scorecard built on 30,000 real credit card accounts, the way a bank builds one: binned, weighted, turned into points, then validated for accuracy, stability, calibration and fair lending.</p>
+<p class="story"><b>Why I built this.</b> At work I see how much evidence a bank needs before it can trust an automated decision. I wanted to build a credit model end to end and document it the way model risk management would expect: not just "it scores well", but why each feature is there, where it fails, and who it might treat unfairly.</p>
+
+<h2 style="margin-top:6px">Score an applicant</h2>
+<p class="p">Pick the applicant's profile. Each answer adds points; more points means safer. The total converts directly to a probability of default.</p>
+<div class="paper apply">
+<div id="feats"></div>
+<div>
+<div class="receipt mono" id="receipt" aria-live="polite"></div>
+<div class="dec" id="dec"></div>
+<p style="font-size:12.5px;color:var(--mute);margin:8px 0 0" id="decnote"></p>
+</div>
+</div>
+
+<h2>Where to draw the line</h2>
+<p class="p">Every bank chooses a cutoff score. Raise it and you approve fewer people, but fewer of them default. Lower it and you approve more people, but defaults climb. Test-set results, scored on accounts the model never saw.</p>
+<div class="paper">
+<div class="lbl"><label for="cut">Approve scores at or above</label><b class="mono" id="cuto"></b></div>
+<input id="cut" type="range">
+<div class="tiles" style="margin-top:12px" id="cuttiles"></div>
+<div class="legend" style="margin-top:14px"><span><i style="background:var(--good)"></i>Paid on time</span><span><i style="background:var(--bad)"></i>Defaulted</span></div>
+<div class="chart"><canvas id="hist" role="img"></canvas></div>
+</div>
+
+<h2>Does it work?</h2>
+<p class="p" id="valp"></p>
+<div class="tiles" id="valtiles"></div>
+<div class="two" style="margin-top:12px">
+<div class="paper"><p class="lbl" style="margin-bottom:8px"><span>Calibration: predicted vs actual default rate, by score group</span></p><div class="chart"><canvas id="cal" role="img"></canvas></div></div>
+<div class="paper"><p class="lbl" style="margin-bottom:8px"><span>Information value by candidate feature</span></p><div class="chart"><canvas id="ivc" role="img"></canvas></div><p style="font-size:12px;color:var(--mute);margin:6px 0 0" id="ivnote"></p></div>
+</div>
+
+<h2>Fair lending check</h2>
+<p class="p" id="fairp"></p>
+<div class="two">
+<div class="paper"><table id="fs"></table></div>
+<div class="paper"><table id="fa"></table></div>
+</div>
+
+<p class="foot" id="foot"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const S=__SCORECARD__,V=__VALIDATION__;
+const $=id=>document.getElementById(id),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pct=(x,d=1)=>(x*100).toFixed(d)+'%';
+const PD=s=>1/(1+Math.exp((s-S.offset)/S.factor));
+const pick=Object.fromEntries(S.card.map(c=>[c.feature,c.bins.reduce((bi,b,i,a)=>b.share>a[bi].share?i:bi,0)]));
+$('feats').innerHTML=S.card.map(c=>`<div class="feat"><div class="fl" id="l-${c.feature}"><span>${c.label}</span></div><div class="seg" role="group" aria-labelledby="l-${c.feature}">${c.bins.map((b,i)=>`<button data-f="${c.feature}" data-i="${i}" aria-pressed="${pick[c.feature]===i}">${b.bin}</button>`).join('')}</div></div>`).join('');
+let cut=V.ref_cut;
+function applicant(){
+ let tot=0;const rows=S.card.map(c=>{const b=c.bins[pick[c.feature]];tot+=b.points;return`<div class="r"><span>${c.label}</span><b>+${b.points}</b></div>`});
+ const pd=PD(tot);
+ $('receipt').innerHTML=rows.join('')+`<div class="tot"><span>Score</span><b>${tot}</b></div><div class="r" style="border:0"><span>Probability of default</span><b>${pct(pd)}</b></div>`;
+ const ok=tot>=cut;$('dec').className='dec '+(ok?'ok':'no');$('dec').innerHTML=`<span>${ok?'Approve':'Decline'}</span><span class="mono">cutoff ${cut}</span>`;
+ const worst=S.card.map(c=>({c,lost:Math.max(...c.bins.map(b=>b.points))-c.bins[pick[c.feature]].points})).sort((a,b)=>b.lost-a.lost).filter(x=>x.lost>0);
+ $('decnote').textContent=ok?`Scores run from ${S.score_min} to ${S.score_max}. Every ${S.pdo} points doubles the odds of paying.`:`Adverse action reasons (what a declined applicant must be told): ${worst.slice(0,2).map(x=>x.c.label.toLowerCase()).join('; ')}.`;
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{pick[b.dataset.f]=+b.dataset.i;document.querySelectorAll(`[data-f="${b.dataset.f}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));applicant()});
+
+const cuts=V.cutoffs;$('cut').min=cuts[0].cut;$('cut').max=cuts.at(-1).cut;$('cut').step=5;$('cut').value=cut;
+const grid={color:css('--line')},tick={color:css('--sub')};
+const E=S.hist_edges,mid=E.slice(0,-1).map((e,i)=>((e+E[i+1])/2).toFixed(0)),good=S.hist.map((n,i)=>n-S.hist_bad[i]);
+const cutLine={id:'cutLine',afterDatasetsDraw(ch){const x=ch.scales.x,k=(cut-E[0])/(E[1]-E[0])-.5,px=x.getPixelForValue(k),c=ch.ctx;c.save();c.strokeStyle=css('--ink');c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(px,ch.chartArea.top);c.lineTo(px,ch.chartArea.bottom);c.stroke();c.restore()}};
+const hist=new Chart($('hist'),{type:'bar',data:{labels:mid,datasets:[{label:'Paid',data:good,backgroundColor:css('--good'),stack:'s'},{label:'Defaulted',data:S.hist_bad,backgroundColor:css('--bad'),stack:'s'}]},
+ options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>'Score ≈ '+c[0].label}}},scales:{x:{stacked:true,grid:{display:false},ticks:{...tick,maxTicksLimit:8},title:{display:true,text:'Score',color:css('--sub')}},y:{stacked:true,grid,ticks:tick,title:{display:true,text:'Accounts',color:css('--sub')}}}},plugins:[cutLine]});
+function setCut(){cut=+$('cut').value;$('cuto').textContent=cut;const c=cuts.find(x=>x.cut===cut)||cuts[0];
+ $('cuttiles').innerHTML=`<div class="tile"><span>Approved</span><b>${pct(c.approve,0)}</b><small>of applicants</small></div><div class="tile"><span>Default rate, approved</span><b class="good">${pct(c.bad_approved)}</b><small>vs ${pct(V.bad_rate)} overall</small></div><div class="tile"><span>Default rate, declined</span><b class="bad">${c.bad_declined==null?'n/a':pct(c.bad_declined)}</b><small>the people turned away</small></div><div class="tile"><span>Defaulters stopped</span><b>${pct(c.bads_caught,0)}</b><small>of all who would default</small></div>`;
+ $('hist').setAttribute('aria-label',`Score distribution with cutoff at ${cut}: ${pct(c.approve,0)} approved, ${pct(c.bad_approved)} of them default`);
+ hist.update();applicant()}
+$('cut').oninput=setCut;setCut();
+
+$('valp').textContent=`Trained on ${V.n_train.toLocaleString()} accounts, tested on ${V.n_test.toLocaleString()} it never saw. A gradient-boosting model on the same allowed data is the benchmark: the gap is the price of a scorecard anyone can read.`;
+$('valtiles').innerHTML=[['AUC, test',V.auc_test.toFixed(3),`train ${V.auc_train.toFixed(3)}: no overfitting`],['KS',V.ks_test.toFixed(3),'max gap, good vs bad'],['Stability (PSI)',V.psi_train_test.toFixed(3),'under 0.10 is stable'],['Benchmark AUC',V.auc_gbm.toFixed(3),`gradient boosting, +${(V.auc_gbm-V.auc_test).toFixed(3)}`]].map(t=>`<div class="tile"><span>${t[0]}</span><b class="mono">${t[1]}</b><small>${t[2]}</small></div>`).join('');
+new Chart($('cal'),{type:'bar',data:{labels:V.calibration.map((c,i)=>'G'+(i+1)),datasets:[{label:'Predicted',data:V.calibration.map(c=>c.pred*100),backgroundColor:css('--mute'),borderRadius:4},{label:'Actual',data:V.calibration.map(c=>c.actual*100),backgroundColor:css('--acc'),borderRadius:4}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:css('--sub'),boxWidth:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}}},scales:{x:{grid:{display:false},ticks:tick,title:{display:true,text:'Score groups, riskiest → safest',color:css('--sub')}},y:{grid,ticks:{...tick,callback:v=>v+'%'}}}}});
+$('cal').setAttribute('aria-label','Predicted vs actual default rate by score group; '+V.calibration.map((c,i)=>`G${i+1} ${pct(c.pred,0)} vs ${pct(c.actual,0)}`).join(', '));
+const FL={limit:'Credit limit',late_now:'Months late, latest',worst_late:'Worst lateness, 6 mo',months_late:'Months late, of 6',util_now:'Utilization, latest',util_avg:'Utilization, average',pay_ratio:'Payment vs bill',pay_trend:'Payment trend'};
+const ivs=Object.entries(V.iv).sort((a,b)=>b[1]-a[1]),used=S.card.map(c=>c.feature);
+new Chart($('ivc'),{type:'bar',data:{labels:ivs.map(x=>FL[x[0]]),datasets:[{data:ivs.map(x=>x[1]),backgroundColor:ivs.map(x=>used.includes(x[0])?css('--acc'):css('--mute')),borderRadius:4}]},
+ options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`IV ${c.parsed.x.toFixed(3)}${used.includes(ivs[c.dataIndex][0])?' (in model)':' (not used)'}`}}},scales:{x:{grid,ticks:tick},y:{grid:{display:false},ticks:tick}}}});
+$('ivc').setAttribute('aria-label','Information value: '+ivs.map(x=>`${FL[x[0]]} ${x[1].toFixed(2)}`).join(', '));
+$('ivnote').textContent=`Green = in the model. ${V.sign_dropped.map(f=>FL[f]).join(' and ')} were dropped because, alongside lateness, their effect flipped to the illogical direction (a collinearity symptom). Payment trend carried almost no information.`;
+const F=V.fairness,tbl=(rows,air,title)=>`<thead><tr><th>${title}</th><th>Accounts</th><th>Default rate</th><th>Approved</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.group}</td><td class="mono">${r.n.toLocaleString()}</td><td class="mono">${pct(r.bad_rate)}</td><td class="mono">${pct(r.approve)}</td></tr>`).join('')}<tr><td><b>Adverse impact ratio</b></td><td></td><td></td><td class="mono ${air<.8?'bad':'good'}"><b>${air.toFixed(2)}</b></td></tr></tbody>`;
+$('fs').innerHTML=tbl(F.sex,F.sex_air,'Sex');$('fa').innerHTML=tbl(F.age_band,F.age_band_air,'Age');
+$('fairp').textContent=`Sex, age, marital status and education are never fed to the model. But a model can still discriminate through proxies, so this checks outcomes at the cutoff that approves about 80% (score ${V.ref_cut}). The adverse impact ratio divides the lowest group approval rate by the highest; regulators treat under 0.80 as a red flag. Both pass, and the gaps line up with real differences in default rates.`;
+$('foot').textContent=`Data: "Default of Credit Card Clients", UCI Machine Learning Repository (Yeh & Lien, 2009): 30,000 Taiwanese credit card accounts, April to September 2005, limits in New Taiwan dollars. ${pct(V.bad_rate)} defaulted the next month. One cross-section, so there's no out-of-time test; see the model risk write-up in the repo. Learning project, not a lending model.`;
+</script>
+</body></html>
